@@ -1,0 +1,329 @@
+import mysql.connector as mydb
+import prettytable as pt
+from datetime import datetime
+from datetime import timedelta
+cnn=mydb.connect(host='localhost',user='root',passwd='....',database='Library_Management_System')
+        
+def createtable1():
+    if cnn.is_connected():
+        print('Connection successful')
+    else:
+        print('Connection failed')
+    cur=cnn.cursor()
+    strsql='create table if not exists BOOKS(Book_ID varchar(15),Book_Name varchar(100),Author varchar(30),Genre varchar(20),Total_Copies int,Copies_Issued int,Copies_Available int,Status varchar(15),Location varchar(20))'
+    cur.execute(strsql)
+    strsql ='desc BOOKS'
+    cur.execute(strsql)
+    rows= cur.fetchall()
+    for row in rows:
+        print(row)
+    cur.close()
+createtable1()
+
+def addrec():
+    cur=cnn.cursor()
+    n=int(input('Enter no. of records: '))
+    for i in range(n):
+        Book_ID =input('Enter book id:')
+        Book_Name=input('Enter book name:')
+        Author=input('Enter author name:')
+        Genre=input('Enter genre of  the book:')
+        Total_Copies=int(input('Enter the total number of copies of the book:'))
+        Copies_Issued=int(input('Enter the number of copies of the book issued:'))
+        Copies_Available=Total_Copies-Copies_Issued
+        if Copies_Available>0:
+            Status='Available'
+        else:
+            Status='All Issued' 
+        Location=input('Enter the cupboard and shelf number where the book is located:')
+        strsql ="insert into BOOKS values('{}','{}','{}','{}',{},{},{},'{}','{}')".format(Book_ID,Book_Name,Author,Genre,Total_Copies,Copies_Issued,Copies_Available,Status,Location)
+        cur.execute(strsql)
+        cnn.commit()
+    cur.close()
+
+def searchrec1():
+    ch=input("By which column do you want to search?Book_Name/Author/Genre:")
+    if ch=="Book_Name":
+        Book_Name=input('Enter name of the book:')
+        cur=cnn.cursor()
+        strsql ="select * from BOOKS where Book_Name like '%{}%'".format(Book_Name)
+    elif ch=="Author":
+        Author=input('Enter name of author:')
+        cur=cnn.cursor()
+        strsql="select * from BOOKS where Author like '%{}%'".format(Author)
+    elif ch=="Genre":
+        Genre=input('Enter the genre:')
+        cur=cnn.cursor()
+        strsql="select * from BOOKS where Genre like '%{}%'".format(Genre)
+    cur.execute(strsql)
+    rows=cur.fetchall()
+    count=cur.rowcount
+    if count>=1:
+        for row in rows:
+            print(row)
+    else:
+        print('No Record Found')
+    cur.close()
+
+def showrec1():
+    cur=cnn.cursor()
+    strsql="select * from BOOKS"
+    cur.execute(strsql)
+    rows=cur.fetchall()        
+ob=pt.PrettyTable(['Book_ID','Book_Name','Author','Genre','Total_Copies','Copies_Issued','Copies_Available','Status','Location'])
+    for row in rows:
+        ob.add_row(row)
+    print(ob)
+    cur.close()
+
+def editrec1():
+    cur =cnn.cursor()
+    Book_ID=input('Enter Book ID:')
+    strsql="select * from BOOKS where Book_ID='{}'".format(Book_ID)
+    cur.execute(strsql)
+    data=cur.fetchone()
+    count=cur.rowcount
+    if count==1:
+        print(data)
+        Total_Copies=int(input('Enter the total number of copies of the book:'))
+        Copies_Issued=int(input('Enter the number of copies of the book issued:'))
+        Copies_Available=Total_Copies-Copies_Issued
+        if Copies_Available>0:
+            Status='Available'
+        else:
+            Status='All Issued'
+        ch=input("Do you want to change the location?y/n:")
+        if ch.lower()=='y':
+            Location=input("Enter new location:")
+            strsql="update BOOKS set Location='{}' where Book_ID='{}'".format(Location,Book_ID)
+            cur.execute(strsql)
+            cnn.commit()
+         strsql="update BOOKS set Total_Copies={},Copies_Issued={},Copies_Available={},Status='{}' where Book_ID='{}'".format(Total_Copies,Copies_Issued,Copies_Available,Status,Book_ID)
+        cur.execute(strsql)
+        cnn.commit()
+    else:
+        print('Book ID NOT Found')
+    cur.close()
+
+def delrec1():
+    cur =cnn.cursor()
+    Book_ID=input('Enter Book ID:')
+    strsql ="select * from BOOKS where Book_ID='{}'".format(Book_ID)
+    cur.execute(strsql)
+    data=cur.fetchone()
+    count=cur.rowcount
+    if count==1:
+        print(data)
+        strsql="delete from BOOKS where Book_ID='{}'".format(Book_ID)
+        ch =input('Do you want to delete confirm? <y| n>:')
+        if ch.lower()=='y':
+            cur.execute(strsql)
+            cnn.commit()
+            print('Record Deleted')
+        else:
+            print('Deletion Cancelled')
+    else:
+        print('Record NOT Found')
+        
+def getdata1(Book_ID):
+    cur =cnn.cursor()
+    strsql ="select * from BOOKS where Book_ID='{}'".format(Book_ID)
+    cur.execute(strsql)
+    row=cur.fetchone()
+    count=cur.rowcount
+    if count==1:
+        return row
+    else:
+        return None
+
+def createtable2():
+    if cnn.is_connected():
+        print('Connection successful')
+    else:
+        print('Connection failed')
+    cur=cnn.cursor()
+    strsql='create table if not exists ISSUE(Book_ID varchar(15),Date_of_Issue date,Date_of_Return date null,Issued_by varchar(30),Contact varchar(15))'
+    cur.execute(strsql)
+    strsql ='desc ISSUE'
+    cur.execute(strsql)
+    rows= cur.fetchall()
+    for row in rows:
+        print(row)
+    cur.close()
+createtable2()
+
+def issue():
+    cur=cnn.cursor()
+    n=int(input('Enter no. of records: '))
+    for i in range(n):
+        Book_ID =input('Enter Book id:')
+        if getdata1(Book_ID)[7]=="Available":
+            Date_of_Issue=input('Enter issue date:')
+            Date_of_Return='0000-00-00'
+            Issued_by=input('Enter name of person issuing the book:')
+            Contact=input('Enter contact number:')
+            strsql ="insert into ISSUE values('{}','{}','{}','{}','{}')".format(Book_ID,Date_of_Issue,Date_of_Return,Issued_by,Contact)
+            cur.execute(strsql)
+            cnn.commit()
+            Copies_Issued=getdata1(Book_ID)[5]
+            Copies_Available=getdata1(Book_ID)[6]
+            Copies_Issued=Copies_Issued+1
+            Copies_Available=Copies_Available-1
+            if Copies_Available>0:
+                Status="Available"
+            else:
+                Status="All Issued"
+            strsql="update BOOKS set Copies_Issued={},Copies_Available={},Status='{}' where Book_ID='{}'".format(Copies_Issued,Copies_Available,Status,Book_ID)
+            cur.execute(strsql)
+            cnn.commit()
+        else:
+            print("Sorry!The book has been issued by someone else.")
+    cur.close()
+
+
+def showrec2():
+    cur=cnn.cursor()
+    strsql="select * from ISSUE"
+    cur.execute(strsql)
+    rows=cur.fetchall()
+    ob=pt.PrettyTable(['Book_ID','Date_of_Issue','Date_of_Return','Issued_by','Contact'])
+    for row in rows:
+        ob.add_row(row)
+    print(ob)
+    cur.close()
+
+def return_book():
+    cur =cnn.cursor()
+    Issued_by=input('Enter name of the person who has issued the book:')
+    cur=cnn.cursor()
+    strsql ="select * from ISSUE where Issued_by like '%{}%'".format(Issued_by)
+    cur.execute(strsql)
+    data=cur.fetchone()
+    count=cur.rowcount
+    cur=cnn.cursor()
+    if count==1:
+        print(data)
+        Date_of_Return=input('Enter return date:')
+        strsql="update ISSUE set Date_of_Return='{}' where Issued_by='{}'".format(Date_of_Return,Issued_by)
+        cur.execute(strsql)
+        cnn.commit()
+        Book_ID =input('Enter Book id of the returned book:')
+        Copies_Issued=getdata1(Book_ID)[5]
+        Copies_Available=getdata1(Book_ID)[6]
+        Copies_Issued=Copies_Issued-1
+        Copies_Available=Copies_Available+1
+        Status="Available"
+        strsql="update BOOKS set Copies_Issued={},Copies_Available={},Status='{}' where Book_ID='{}'".format(Copies_Issued,Copies_Available,Status,Book_ID)
+        cur.execute(strsql)
+        cnn.commit()
+        
+    else:
+        print('No such record found')
+    cur.close()
+
+def delrec2():
+    cur =cnn.cursor()
+    Book_ID=input('Enter Book ID:')
+    strsql ="select * from ISSUE where Book_ID='{}'".format(Book_ID)
+    cur.execute(strsql)
+    data=cur.fetchone()
+    count=cur.rowcount
+    if count==1:
+        print(data)
+        strsql="delete from ISSUE where Book_ID='{}'".format(Book_ID)
+        ch=input('Do you want to delete confirm? <y| n>:')
+        if ch.lower()=='y':
+            cur.execute(strsql)
+            cnn.commit()
+            print('Record Deleted')
+        else:
+            print('Deletion Cancelled')
+    else:
+        print('Record NOT Found')
+
+def getdata2(Issued_by):
+    cur =cnn.cursor()
+    strsql ="select * from ISSUE where Issued_by='{}'".format(Issued_by)
+    cur.execute(strsql)
+    row=cur.fetchone()
+    count=cur.rowcount
+    if count==1:
+        return row
+    else:
+        return None
+    
+def searchrec2():
+    Issued_by=input('Enter name of the person who has issued the book:')
+    cur=cnn.cursor()
+    strsql ="select * from ISSUE where Issued_by like '%{}%'".format(Issued_by)
+    cur.execute(strsql)
+    rows=cur.fetchall()
+    count=cur.rowcount
+    if count>=1:
+        for row in rows:
+            print(row)
+    else:
+        print('No Record Found')
+    cur.close()
+
+def fine():
+    Issued_by=input("Enter the name of the person who has issued the book:")
+    Id=getdata2(Issued_by)[1]
+    Rd=getdata2(Issued_by)[2]
+    Issue_date=Id
+    Return_date=Rd
+    Ideal_date=Issue_date+timedelta(days=14)
+    if Return_date==None:
+        print("Book not yet returned")
+    elif Return_date>Ideal_date:
+        days=(Return_date-Ideal_date).days
+        fine=days*25
+        print("You have to pay a fine of Rs",fine,"as the book had been with you for extra ",days,"days")
+    else:
+        print("Thank you for returning the book within the time range of 14 days.You don't have to pay any fine.")
+    
+        
+def menu():
+    print('Main Menu')
+    print('1. Add record to Books table')
+    print('2. Edit record in Books table')
+    print('3. Delete record in Books table')
+    print('4. Search record in Books table')
+    print('5. Show Books table')
+    print('6. Issue')
+    print('7. Return issued book')
+    print('8. Delete record in Issue table')
+    print('9. Search record in Issue table')
+    print('10. Show Issue table')
+    print('11. Fine')
+    print('12. Exit')
+
+while True:
+    menu()
+    opt =int(input('Select option<1-12>'))
+    if opt==1:
+        addrec()
+    elif opt==2:
+        editrec1()
+    elif opt==3:
+        delrec1()
+    elif opt==4:
+        searchrec1()
+    elif opt==5:
+        showrec1()
+    elif opt==6:
+        issue()
+    elif opt==7:
+        return_book()
+    elif opt==8:
+        delrec2()
+    elif opt==9:
+        searchrec2()
+    elif opt==10:
+        showrec2()
+    elif opt==11:
+        fine()
+    elif opt==12:
+        break
+    elif opt<1 or opt>12:
+        print("You have entered an invalid option. Please try again")
